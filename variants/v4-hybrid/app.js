@@ -627,6 +627,48 @@ document.getElementById('btn-end')?.addEventListener('click', async () => {
   }
 });
 
+// ─────────────────────────────────────────────── export / import (commit 3)
+
+document.getElementById('btn-export')?.addEventListener('click', async () => {
+  try {
+    const data = await db.exportAll();
+    const date = new Date().toISOString().slice(0, 10);
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `workbench-export-${date}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    alert(`Export failed: ${err.message}`);
+  }
+});
+
+document.getElementById('btn-import-file')?.addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  // Reset input so the same file can be re-selected if needed
+  e.target.value = '';
+
+  const confirmed = window.confirm(
+    'Importing will overwrite all current data. Continue?'
+  );
+  if (!confirmed) return;
+
+  try {
+    const text   = await file.text();
+    const parsed = JSON.parse(text);
+    await db.importAll(parsed);
+    alert('Import successful. Reloading…');
+    location.reload();
+  } catch (err) {
+    alert(`Import failed: ${err.message}`);
+  }
+});
+
 // ─────────────────────────────────────────────── bootstrap
 
 (async () => {

@@ -208,3 +208,70 @@ export async function setMeta(key, value) {
     req.onerror   = (e) => reject(e.target.error);
   });
 }
+
+// ─── data portability ────────────────────────────────────────────────────────
+
+/**
+ * Export all records from every store.
+ * Returns { schemaVersion: 1, exportedAt, sessions, trials, difficulty_state, meta }.
+ */
+export async function exportAll() {
+  const ALL_STORES = ['sessions', 'trials', 'difficulty_state', 'meta'];
+  return new Promise((resolve, reject) => {
+    const tx     = db.transaction(ALL_STORES, 'readonly');
+    const result = {};
+    let   pending = ALL_STORES.length;
+
+    for (const name of ALL_STORES) {
+      const req = tx.objectStore(name).getAll();
+      req.onsuccess = (e) => {
+        result[name] = e.target.result;
+        pending--;
+        if (pending === 0) {
+          resolve({
+            schemaVersion:    1,
+            exportedAt:       new Date().toISOString(),
+            sessions:         result['sessions'],
+            trials:           result['trials'],
+            difficulty_state: result['difficulty_state'],
+            meta:             result['meta'],
+          });
+        }
+      };
+      req.onerror = (e) => reject(e.target.error);
+    }
+    tx.onerror = (e) => reject(e.target.error);
+  });
+}
+
+/**
+ * Import (overwrite) all stores from a payload produced by exportAll().
+ * Throws if schemaVersion !== 1 or any store array is missing.
+ * @param {{ schemaVersion: number, sessions: any[], trials: any[], difficulty_state: any[], meta: any[] }} payload
+ */
+export async function importAll(payload) {
+  if (payload.schemaVersion !== 1) {
+    throw new Error(`Unsupported schemaVersion: ${payload.schemaVersion}`);
+  }
+  const ALL_STORES = ['sessions', 'trials', 'difficulty_state', 'meta'];
+  for (const name of ALL_STORES) {
+    if (!Array.isArray(payload[name])) {
+      throw new Error(`Import payload missing or invalid store: "${name}"`);
+    }
+  }
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(ALL_STORES, 'readwrite');
+    tx.oncomplete = () => resolve();
+    tx.onerror    = (e) => reject(e.target.error);
+    tx.onabort    = (e) => reject(tx.error || e.target.error);
+
+    for (const name of ALL_STORES) {
+      const store = tx.objectStore(name);
+      store.clear();
+      for (const record of payload[name]) {
+        store.put(record);
+      }
+    }
+  });
+}

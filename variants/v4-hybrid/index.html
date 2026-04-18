@@ -178,6 +178,15 @@
     <!-- Populated at runtime by app.js -->
     <div id="history-list" class="history-list"></div>
 
+    <!-- Export / Import data portability (commit 3) -->
+    <footer class="history-footer">
+      <button id="btn-export" class="btn btn-secondary btn-sm">Export JSON</button>
+      <div class="history-footer-import">
+        <label class="btn btn-secondary btn-sm" for="btn-import-file">Import JSON</label>
+        <input type="file" id="btn-import-file" accept=".json" hidden />
+      </div>
+    </footer>
+
   </section>
 
   <script type="module" src="app.js"></script>

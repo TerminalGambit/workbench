@@ -921,7 +921,19 @@ button, input, select, textarea {
   font-variant-numeric: tabular-nums;
 }
 
-/* ─── Fatal error fallback ───────────────────────────────────────────────────── */
+/* History footer — Export / Import controls */
+.history-footer {
+  max-width:       720px;
+  width:           100%;
+  margin:          auto auto 0;
+  padding:         var(--space-3) var(--space-4) var(--space-5);
+  display:         flex;
+  align-items:     center;
+  justify-content: space-between;
+  border-top:      var(--border-width) solid var(--color-border-muted);
+}
+
+/* ─── Fatal error fallback ──────────────────────────────────────────────────────────────── */
 
 .error-fatal {
   padding:     var(--space-5);
