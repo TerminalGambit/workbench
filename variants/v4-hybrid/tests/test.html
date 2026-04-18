@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workbench v4 — Test Suite</title>
+  <style>
+    /* ── Reset ─────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 14px;
+      background: #0f0f13;
+      color: #e8e8f0;
+      min-height: 100vh;
+    }
+
+    /* ── Summary banner ─────────────────────────────────────────────── */
+    #summary {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      border-bottom: 3px solid #2e2e3a;
+      transition: background 200ms;
+    }
+    #summary.loading  { background: #1a1a23; }
+    #summary.pass     { background: #14532d; border-color: #4ade80; }
+    #summary.fail     { background: #450a0a; border-color: #f87171; }
+
+    #summary .status-icon {
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    #summary .label {
+      font-size: 22px;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    #summary .stats {
+      display: flex;
+      gap: 20px;
+      font-size: 15px;
+      flex-wrap: wrap;
+    }
+    #summary .stats span { opacity: 0.85; }
+    #summary .stats .val { font-weight: bold; }
+    #summary .stats .passed-val  { color: #4ade80; }
+    #summary .stats .failed-val  { color: #f87171; }
+
+    /* ── Controls ───────────────────────────────────────────────────── */
+    #controls {
+      padding: 12px 24px;
+      background: #1a1a23;
+      border-bottom: 1px solid #2e2e3a;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 6px 14px;
+      border: 1px solid #3d3480;
+      background: #1a1a23;
+      color: #e8e8f0;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    button:hover { background: #2a2a35; }
+    button.active { background: #7c6af7; color: #fff; border-color: #7c6af7; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    #stress-note {
+      font-size: 12px;
+      color: #7a7a9a;
+    }
+
+    /* ── Results list ────────────────────────────────────────────────── */
+    #results {
+      padding: 16px 24px 40px;
+      max-width: 960px;
+    }
+
+    .suite-group { margin-bottom: 4px; }
+
+    .suite-header {
+      font-size: 12px;
+      color: #7a7a9a;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 16px 0 4px;
+    }
+
+    .test-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 5px 0;
+      border-bottom: 1px solid #1e1e28;
+    }
+
+    .test-icon {
+      min-width: 18px;
+      font-size: 14px;
+    }
+
+    .test-name {
+      flex: 1;
+      word-break: break-word;
+    }
+    .test-name .stress-badge {
+      font-size: 10px;
+      background: #3d3480;
+      color: #c4b7ff;
+      padding: 1px 5px;
+      border-radius: 3px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .test-row.pass .test-icon { color: #4ade80; }
+    .test-row.fail .test-icon { color: #f87171; }
+    .test-row.skip .test-icon { color: #7a7a9a; }
+    .test-row.fail .test-name { color: #f87171; }
+
+    .error-detail {
+      margin: 4px 0 8px 28px;
+      padding: 10px 12px;
+      background: #1e0a0a;
+      border-left: 3px solid #f87171;
+      font-size: 12px;
+      color: #fca5a5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .error-section { margin-bottom: 6px; }
+    .error-section strong { color: #f87171; display: block; margin-bottom: 2px; }
+    .error-stack { color: #7a7a9a; font-size: 11px; }
+
+    /* ── Progress bar ────────────────────────────────────────────────── */
+    #progress-bar-wrap {
+      height: 3px;
+      background: #2e2e3a;
+      position: sticky;
+      top: 72px; /* below summary */
+      z-index: 99;
+    }
+    #progress-bar {
+      height: 100%;
+      width: 0;
+      background: #7c6af7;
+      transition: width 100ms;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Summary banner — the first thing a non-technical user sees -->
+<div id="summary" class="loading">
+  <span class="status-icon" id="summary-icon">⟳</span>
+  <span class="label" id="summary-label">Running tests…</span>
+  <div class="stats">
+    <span>Total: <span class="val" id="stat-total">—</span></span>
+    <span>Passed: <span class="val passed-val" id="stat-passed">—</span></span>
+    <span>Failed: <span class="val failed-val" id="stat-failed">—</span></span>
+    <span>Time: <span class="val" id="stat-duration">—</span></span>
+  </div>
+</div>
+
+<div id="progress-bar-wrap"><div id="progress-bar"></div></div>
+
+<!-- Controls -->
+<div id="controls">
+  <button id="btn-run-stress" title="Runs all @stress tests — takes several minutes">
+    ▶ Run stress tests (slow)
+  </button>
+  <button id="btn-rerun">↺ Re-run normal suite</button>
+  <span id="stress-note">@stress tests are slow — DB writes, 500-trial loops, etc.</span>
+</div>
+
+<!-- Per-test results -->
+<div id="results"></div>
+
+<script type="module">
+  import { run } from './harness.js';
+
+  // Import all test files to register their suites
+  import './db.test.js';
+  import './onboarding.test.js';
+  import './mechanics.test.js';
+  import './integration.test.js';
+  import './stress.test.js';
+
+  // ── DOM refs ──────────────────────────────────────────────────────────
+  const summaryEl  = document.getElementById('summary');
+  const iconEl     = document.getElementById('summary-icon');
+  const labelEl    = document.getElementById('summary-label');
+  const totalEl    = document.getElementById('stat-total');
+  const passedEl   = document.getElementById('stat-passed');
+  const failedEl   = document.getElementById('stat-failed');
+  const durationEl = document.getElementById('stat-duration');
+  const progressEl = document.getElementById('progress-bar');
+  const resultsEl  = document.getElementById('results');
+  const btnStress  = document.getElementById('btn-run-stress');
+  const btnRerun   = document.getElementById('btn-rerun');
+
+  // ── Render helpers ────────────────────────────────────────────────────
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;');
+  }
+
+  function renderSummary({ total, passed, failed, duration }) {
+    totalEl.textContent    = total;
+    passedEl.textContent   = passed;
+    failedEl.textContent   = failed;
+    durationEl.textContent = `${duration}ms`;
+
+    summaryEl.className = failed > 0 ? 'fail' : 'pass';
+    iconEl.textContent  = failed > 0 ? '✗' : '✓';
+    labelEl.textContent = failed > 0
+      ? `${failed} test${failed === 1 ? '' : 's'} failed`
+      : `All ${passed} tests passed`;
+  }
+
+  function renderResults(results) {
+    resultsEl.innerHTML = '';
+
+    // Group by suite name
+    const groups = {};
+    const order  = [];
+    for (const r of results) {
+      if (!groups[r.suite]) { groups[r.suite] = []; order.push(r.suite); }
+      groups[r.suite].push(r);
+    }
+
+    for (const suiteName of order) {
+      const tests = groups[suiteName];
+      const groupEl = document.createElement('div');
+      groupEl.className = 'suite-group';
+
+      groupEl.innerHTML = `<div class="suite-header">${esc(suiteName)}</div>`;
+
+      for (const t of tests) {
+        const rowEl = document.createElement('div');
+        rowEl.className = `test-row ${t.passed ? 'pass' : t.error ? 'fail' : 'skip'}`;
+
+        const stressBadge = t.stress
+          ? '<span class="stress-badge">@stress</span>' : '';
+
+        rowEl.innerHTML = `
+          <span class="test-icon">${t.passed ? '✓' : '✗'}</span>
+          <div class="test-name">${esc(t.name)}${stressBadge}</div>
+        `;
+
+        groupEl.appendChild(rowEl);
+
+        // Error detail block
+        if (!t.passed && t.error) {
+          const errEl = document.createElement('div');
+          errEl.className = 'error-detail';
+
+          const msg = t.error.message || String(t.error);
+          let html = `<div class="error-section"><strong>Message</strong>${esc(msg)}</div>`;
+
+          if (t.error.actual !== undefined || t.error.expected !== undefined) {
+            html += `<div class="error-section">`;
+            if (t.error.actual !== undefined)
+              html += `<strong>Actual</strong>${esc(JSON.stringify(t.error.actual, null, 2))}`;
+            if (t.error.expected !== undefined)
+              html += `<strong>Expected</strong>${esc(JSON.stringify(t.error.expected, null, 2))}`;
+            html += `</div>`;
+          }
+
+          if (t.error.stack) {
+            // Clean stack: remove internal harness frames
+            const stack = t.error.stack
+              .split('\n')
+              .filter(line => !line.includes('harness.js'))
+              .slice(0, 8)
+              .join('\n');
+            html += `<div class="error-section"><strong>Stack</strong><span class="error-stack">${esc(stack)}</span></div>`;
+          }
+
+          errEl.innerHTML = html;
+          groupEl.appendChild(errEl);
+        }
+      }
+
+      resultsEl.appendChild(groupEl);
+    }
+  }
+
+  // ── Runner ────────────────────────────────────────────────────────────
+
+  async function runSuite(includeStress = false) {
+    // Reset UI
+    summaryEl.className    = 'loading';
+    iconEl.textContent     = '⟳';
+    labelEl.textContent    = includeStress ? 'Running stress tests… (this may take a while)' : 'Running tests…';
+    totalEl.textContent    = '—';
+    passedEl.textContent   = '—';
+    failedEl.textContent   = '—';
+    durationEl.textContent = '—';
+    progressEl.style.width = '0';
+    resultsEl.innerHTML    = '';
+
+    btnStress.disabled = true;
+    btnRerun.disabled  = true;
+
+    // Estimate total (rough — stress tests may vary)
+    let completed = 0;
+
+    const results = await run({
+      includeStress,
+      onProgress: (result) => {
+        completed++;
+        // Update progress bar (rough estimate; stress adds ~10 extra)
+        const estimate = includeStress ? 90 : 80;
+        progressEl.style.width = `${Math.min(100, (completed / estimate) * 100).toFixed(1)}%`;
+
+        // Live update counters
+        const passedSoFar = result.passed ? completed : completed - 1;
+      },
+    });
+
+    progressEl.style.width = '100%';
+    renderSummary(results);
+    renderResults(results.results);
+
+    btnStress.disabled = false;
+    btnRerun.disabled  = false;
+  }
+
+  // ── Initial run ───────────────────────────────────────────────────────
+
+  btnStress.addEventListener('click', () => runSuite(true));
+  btnRerun.addEventListener('click',  () => runSuite(false));
+
+  // Start normal suite immediately
+  runSuite(false);
+</script>
+
+</body>
+</html>

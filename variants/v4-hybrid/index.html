@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workbench</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!--
+    ═══════════════════════════════════════════════════════
+    ONBOARDING OVERLAY (§10)
+    Hidden by default; fired when meta.onboarding_completed
+    is not set, or manually via [Show intro].
+    ═══════════════════════════════════════════════════════
+  -->
+  <div
+    id="onboarding-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="onboarding-title"
+    aria-describedby="onboarding-body"
+    hidden
+  >
+    <div class="ob-card">
+
+      <!-- Top row: progress dots + Skip -->
+      <div class="ob-top">
+        <div id="onboarding-dots" class="ob-dots" aria-hidden="true">
+          <!-- 5 dots rendered by app.js -->
+        </div>
+        <button id="onboarding-skip" class="ob-skip">Skip</button>
+      </div>
+
+      <!-- Step content -->
+      <h2 id="onboarding-title" class="ob-title"></h2>
+      <p  id="onboarding-body"  class="ob-body"></p>
+
+      <!-- Navigation -->
+      <div class="ob-actions">
+        <button id="onboarding-back" class="btn btn-secondary" disabled>Back</button>
+        <button id="onboarding-next" class="btn btn-primary">Next →</button>
+      </div>
+
+      <!-- Screen-reader live region for step transitions -->
+      <div id="onboarding-live" aria-live="polite" class="sr-only"></div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════ SCREEN: HOME ══════════════════ -->
+  <section id="screen-home" class="screen">
+
+    <div class="home-header">
+      <h1 class="app-title">Workbench</h1>
+      <button id="btn-history" class="btn btn-secondary btn-sm">History</button>
+    </div>
+
+    <!-- Mechanic cards — populated at runtime by app.js -->
+    <div id="mechanic-cards" class="mechanic-cards"></div>
+
+    <!-- Bandit recommendation -->
+    <div class="bandit-section">
+      <div class="bandit-card">
+        <p class="bandit-label">Bandit recommends</p>
+        <p id="bandit-mechanic-name" class="bandit-name">—</p>
+        <button id="btn-bandit-play" class="btn btn-primary bandit-start-btn">
+          Start Session
+        </button>
+      </div>
+    </div>
+
+    <footer class="home-footer">
+      <div class="home-footer-left">
+        <!-- §10.4: re-runs walkthrough without clearing data -->
+        <button id="btn-show-intro" class="link-btn">Show intro</button>
+      </div>
+      <div class="home-footer-right">
+        <span class="streak-display">
+          <strong id="streak-count">0</strong> day streak
+        </span>
+      </div>
+    </footer>
+
+  </section>
+
+  <!-- ════════════════════════════════════════ SCREEN: SESSION ═════════════ -->
+  <section id="screen-session" class="screen" hidden>
+
+    <div class="session-header">
+      <button id="btn-back" class="btn btn-secondary btn-sm">← Back</button>
+      <div class="session-info">
+        <span id="session-mechanic-name" class="session-mech-name"></span>
+        <span class="session-sep">·</span>
+        <span id="session-level" class="session-level"></span>
+      </div>
+      <span class="session-counter">
+        Trial
+        <span id="session-trial-current" class="counter-val">0</span>
+        /
+        <span id="session-trial-total"   class="counter-val">20</span>
+      </span>
+    </div>
+
+    <!-- Mechanic renders here via init(container, onResponse) -->
+    <div id="mechanic-container" class="mechanic-container"></div>
+
+    <footer class="session-footer">
+      <div class="scoreboard">
+        <span class="score-label">Correct</span>
+        <span id="score-correct" class="score-val">0</span>
+        <span class="score-sep">·</span>
+        <span class="score-label">Wrong</span>
+        <span id="score-wrong"   class="score-val">0</span>
+        <span class="score-sep">·</span>
+        <span class="score-label">Missed</span>
+        <span id="score-missed"  class="score-val">0</span>
+      </div>
+      <button id="btn-end" class="btn btn-secondary btn-sm">End</button>
+    </footer>
+
+  </section>
+
+  <!-- ══════════════════════════════════════ SCREEN: RESULTS ══════════════ -->
+  <section id="screen-results" class="screen" hidden>
+
+    <div class="results-header">
+      <h1 class="results-title">Session Complete</h1>
+      <p id="results-mechanic-name" class="results-mech"></p>
+      <p id="results-level"         class="results-level-text"></p>
+    </div>
+
+    <div class="results-panel">
+
+      <div class="results-metric">
+        <span class="results-label">Accuracy</span>
+        <strong id="results-accuracy" class="results-value">—</strong>
+      </div>
+
+      <div class="progress-track" role="progressbar" aria-label="Accuracy">
+        <div id="results-bar-fill" class="progress-fill"></div>
+      </div>
+
+      <div class="results-grid">
+        <p>
+          <strong>Mean RT</strong>
+          <span id="results-rt">—</span>
+        </p>
+        <p>
+          <strong>Trials</strong>
+          <span id="results-trials">—</span>
+        </p>
+      </div>
+
+      <div class="results-actions">
+        <button id="btn-play-again"      class="btn btn-primary">Play Again</button>
+        <button id="btn-results-home"    class="btn btn-secondary">Home</button>
+        <button id="btn-results-history" class="btn btn-secondary">History</button>
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- ══════════════════════════════════════ SCREEN: HISTORY ══════════════ -->
+  <section id="screen-history" class="screen" hidden>
+
+    <div class="history-header">
+      <button id="btn-history-home" class="btn btn-secondary btn-sm">← Home</button>
+      <h1 class="history-title">History</h1>
+    </div>
+
+    <!-- Populated at runtime by app.js -->
+    <div id="history-list" class="history-list"></div>
+
+  </section>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
