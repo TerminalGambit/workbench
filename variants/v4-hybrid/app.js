@@ -3,6 +3,10 @@
 // Does NOT know the internal logic of any mechanic — only calls the 4 interface methods.
 
 import * as db from './db.js';
+
+// iOS Safari SpeechSynthesis requires a user-gesture warm-up before any
+// subsequent speechSynthesis.speak() calls will actually fire audio.
+let __speechWarmedUp = false;
 import DualNBack  from './mechanics/dual-n-back.js';
 import CorsiBlock from './mechanics/corsi-block.js';
 
@@ -366,6 +370,13 @@ async function startSession(mechanic) {
   setEl('score-correct', '0');
   setEl('score-wrong',   '0');
   setEl('score-missed',  '0');
+
+  // iOS Safari SpeechSynthesis gesture warm-up — must happen inside a user-gesture
+  // handler; the startSession call originates from a button click, so this is safe.
+  if (!__speechWarmedUp && 'speechSynthesis' in window) {
+    try { window.speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (_) {}
+    __speechWarmedUp = true;
+  }
 
   showScreen('session');
 

@@ -86,6 +86,9 @@
 
 /* ─── Reset & base ──────────────────────────────────────────────────────────── */
 
+/* Suppress iOS tap highlight globally — PWA polish */
+html, body, * { -webkit-tap-highlight-color: transparent; }
+
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
@@ -157,6 +160,9 @@ button, input, select, textarea {
                    border-color var(--transition-fast);
 }
 
+/* Minimum 44×44 CSS px tap target — iOS HIG */
+.btn { min-height: 44px; }
+
 /* Primary — wine fill, white text */
 .btn-primary {
   background: var(--color-primary);
@@ -179,8 +185,9 @@ button, input, select, textarea {
 
 /* Small variant */
 .btn-sm {
-  padding:   var(--space-1) var(--space-3);
-  font-size: var(--font-size-sm);
+  padding:    var(--space-1) var(--space-3);
+  font-size:  var(--font-size-sm);
+  min-height: 44px;   /* 44×44 tap target */
 }
 
 /* Disabled */
@@ -195,7 +202,8 @@ button, input, select, textarea {
   border:              none;
   color:               var(--color-text-muted);
   cursor:              pointer;
-  padding:             0;
+  padding:             var(--space-1) 0;   /* 44×44 tap target via min-height */
+  min-height:          44px;
   font-size:           var(--font-size-sm);
   font-family:         var(--font-body);
   text-decoration:     underline;
@@ -723,6 +731,7 @@ button, input, select, textarea {
   font-size:    var(--font-size-sm);
   color:        var(--color-text-muted);
   padding:      var(--space-1) 0;
+  min-height:   44px;   /* 44×44 tap target */
   transition:   color var(--transition-fast);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -876,6 +885,8 @@ button, input, select, textarea {
   border:       var(--border-width) solid var(--color-primary);
   cursor:       not-allowed;
   transition:   none;   /* instant for all state changes */
+  min-width:    44px;   /* 44×44 tap target — iOS HIG */
+  min-height:   44px;
 }
 
 .corsi-cell:not(:disabled) {
