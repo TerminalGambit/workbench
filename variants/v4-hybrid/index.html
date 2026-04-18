@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Workbench</title>
   <link rel="stylesheet" href="styles.css" />
+  <link rel="manifest" href="../../manifest.json" />
 </head>
 <body>
 
@@ -177,5 +178,13 @@
   </section>
 
   <script type="module" src="app.js"></script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('../../sw.js', { scope: '../../' }).catch(console.warn);
+      });
+    }
+  </script>
 </body>
 </html>

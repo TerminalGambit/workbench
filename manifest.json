@@ -1,0 +1,25 @@
+{
+  "name": "Workbench",
+  "short_name": "Workbench",
+  "description": "Personal cognitive training — Dual N-Back and Corsi Block with adaptive difficulty.",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#6b2933",
+  "background_color": "#faf7f2",
+  "start_url": "./variants/v4-hybrid/",
+  "scope": "./",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
